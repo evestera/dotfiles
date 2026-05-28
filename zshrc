@@ -29,6 +29,7 @@ alias yse='ssh 95.215.45.137'
 alias dotf="$GUI_EDITOR ~/dotfiles"
 alias cdotf="cd ~/dotfiles"
 alias cg="cd ~/gitproj"
+alias cgr="cd $(git pwd)"
 alias kladd="$GUI_EDITOR ~/kladd"
 alias ckladd="cd ~/kladd"
 alias mtg="~/gitproj/mtg/mtg"
@@ -48,10 +49,17 @@ elif grep -q Microsoft /proc/version; then
   # WSL stuff here
 fi
 
-if [[ -s "$HOMEBREW_PREFIX/opt/fzf/shell/key-bindings.zsh" ]]; then
-  source $HOMEBREW_PREFIX/opt/fzf/shell/key-bindings.zsh
+if [[ -x "$(command -v fzf)" ]]; then
+  source <(fzf --zsh)
 fi
 
 if [[ -s "$HOME/dotfiles/zshrc.local" ]]; then
   source "$HOME/dotfiles/zshrc.local"
 fi
+
+if [[ -s "$HOME/.deno/env" ]]; then
+  source "$HOME/.deno/env"
+fi
+
+# bun completions
+[ -s "$HOME/.bun/_bun" ] && source "$HOME/.bun/_bun"
