@@ -90,8 +90,6 @@
 	# Note: The following line breaks in-repo git hooks that does not have a hook in the hooksPath
 	# looking for them. See start of git-hooks/pre-commit for an example.
 	hooksPath = ~/dotfiles/git-hooks
-[include]
-	path = ~/dotfiles/gitconfig.local
 [color "status"]
 	added = green
 	changed = yellow bold
@@ -127,3 +125,5 @@
 	verbose = true
 [rerere]
 	enabled = true
+[include]
+	path = ~/dotfiles/gitconfig.local
