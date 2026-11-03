@@ -41,12 +41,15 @@ alias power="system_profiler SPPowerDataType | extract-indented.ts 'AC Charger I
 
 if [[ `uname` == 'Darwin' ]]; then
   # MacOS-specific stuff
+elif command -v wslinfo >/dev/null 2>&1; then
+  # WSL stuff here
+  alias open='explorer.exe'
+  alias pbcopy='clip.exe'
+  alias pbpaste='powershell.exe -Command Get-Clipboard'
 elif [[ `uname` == 'Linux' ]]; then
   alias open='xdg-open'
   alias pbcopy='xclip -selection clipboard'
   alias pbpaste='xclip -selection clipboard -o'
-elif grep -q Microsoft /proc/version; then
-  # WSL stuff here
 fi
 
 if [[ -x "$(command -v fzf)" ]]; then
