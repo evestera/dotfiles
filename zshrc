@@ -37,22 +37,24 @@ alias ut="ut.ts"
 
 alias jshell="jshell --startup DEFAULT --startup PRINTING --startup ~/dotfiles/startup.jsh"
 
-alias power="system_profiler SPPowerDataType | extract-indented.ts 'AC Charger Information:'"
-
 if [[ `uname` == 'Darwin' ]]; then
   # MacOS-specific stuff
+  alias power="system_profiler SPPowerDataType | extract-indented.ts 'AC Charger Information:'"
 elif command -v wslinfo >/dev/null 2>&1; then
   # WSL stuff here
   alias open='explorer.exe'
   alias pbcopy='clip.exe'
   alias pbpaste='powershell.exe -Command Get-Clipboard'
+  power() {
+    powershell.exe -NoProfile -Command "Get-CimInstance -ClassName BatteryStatus -Namespace 'root\wmi'" | tr -d '\r'
+  }
 elif [[ `uname` == 'Linux' ]]; then
   alias open='xdg-open'
   alias pbcopy='xclip -selection clipboard'
   alias pbpaste='xclip -selection clipboard -o'
 fi
 
-if [[ -x "$(command -v fzf)" ]]; then
+if [[ -x "$(command -v fzf)" && -o interactive && -t 0 ]]; then
   source <(fzf --zsh)
 fi
 

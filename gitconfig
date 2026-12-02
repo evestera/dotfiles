@@ -8,12 +8,12 @@
 	lx = !git lv -10
 	lv = log --graph --date=relative --format='%C(auto)%h%d%Creset %s %Cblue<%an> %Cgreen(%cd)%Creset'
 	lva = !git lv --all
-	lg-md = log --reverse --no-merges main..HEAD --format='- %h %s'
-	lg-branch = "!r() { git log --no-merges main..$1 --format='%C(auto)%h%d%Creset %s %Cblue<%an> %Cgreen(%cd)%Creset'; }; r"
+	lg-md = !git log --reverse --no-merges $(git main-branch)..HEAD --format='- %h %s'
+	lg-branch = "!r() { git log --no-merges $(git main-branch)..$1 --format='%C(auto)%h%d%Creset %s %Cblue<%an> %Cgreen(%cd)%Creset'; }; r"
 
 	sl = stash list --pretty=format:'%C(red)%h%C(reset) - %C(dim yellow)(%C(bold magenta)%gd%C(dim yellow))%C(reset) %<(70,trunc)%s %C(green)(%ci) %C(bold blue)<%an>%C(reset)'
 
-	st = status -s
+	st = status -s --untracked-files=all
 	co = checkout
 	com = !git checkout $(git main-branch)
 	cod = checkout development
@@ -29,11 +29,12 @@
 	reviewers = "shortlog --summary --numbered --email --after='1 year ago'"
 
 	# fzf fuzzy selection
-	ff = "!git status --porcelain | sed 's/^...//' | fzf -m --preview 'afpreview {}'"
+	ff = "!git status --porcelain --untracked-files=all | sed 's/^...//' | fzf -m --preview 'afpreview {}'"
 	df = "!git ff | xargs git add"
 	af = "!git unstage && git df"
 	paf = "!git add --patch $(git ff)"
 	pf = "!git diff --cached --name-only | fzf --preview 'afpreview {} --cached'"
+	bp = "!b=$(git merge-base HEAD origin/HEAD) && { git diff --name-only $b; git ls-files --others --exclude-standard; } | sort -u | AFPREVIEW_BASE=$b fzf --preview 'afpreview {}'"
 	bf = "!git branch --color | cut -c3- | fzf --ansi --preview 'git log --color --oneline origin/HEAD..{}'"
 	cof = "!git co $(git bf)"
 	staf = "!git stash push -- $(git ff)"
@@ -90,6 +91,8 @@
 	# Note: The following line breaks in-repo git hooks that does not have a hook in the hooksPath
 	# looking for them. See start of git-hooks/pre-commit for an example.
 	hooksPath = ~/dotfiles/git-hooks
+	eol = lf
+	autocrlf = false
 [color "status"]
 	added = green
 	changed = yellow bold
@@ -127,3 +130,5 @@
 	enabled = true
 [include]
 	path = ~/dotfiles/gitconfig.local
+[advice]
+	addEmptyPathspec = false

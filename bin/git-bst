@@ -1,0 +1,60 @@
+#!/usr/bin/env bash
+# git bst [branch [upstream]] — branch status against the remote's main branch.
+#   branch    defaults to the current branch (HEAD)
+#   upstream  defaults to origin/HEAD (e.g. origin/master)
+set -u
+
+if [ -t 1 ] && [ -z "${NO_COLOR:-}" ]; then
+  red=$'\e[31m' green=$'\e[32m' yellow=$'\e[33m' blue=$'\e[34m' off=$'\e[0m'
+else
+  red='' green='' yellow='' blue='' off=''
+fi
+
+current=$(git branch --show-current)
+br=${1:-${current:-HEAD}}
+git rev-parse --verify --quiet "$br^{commit}" >/dev/null || {
+  echo "git-bst: no such branch or commit: $br" >&2
+  exit 2
+}
+
+if [ $# -ge 2 ]; then
+  up=$2
+else
+  up=$(git rev-parse --abbrev-ref origin/HEAD 2>/dev/null) || {
+    echo "git-bst: origin/HEAD is not set; run: git remote set-head origin --auto" >&2
+    exit 2
+  }
+fi
+
+# Counts print as "all (no-merges)": merge commits counted, then not.
+# Ahead/behind the main branch; behind counts no merges.
+read -r ahead_all _ < <(git rev-list --left-right --count "$br...$up") || exit $?
+read -r ahead behind < <(git rev-list --no-merges --left-right --count "$br...$up") || exit $?
+
+# Unpushed: commits on the branch that no remote-tracking ref holds yet
+# (so commits merged in from origin/master don't count as unpushed).
+unpushed_all=$(git rev-list --count "$br" --not --remotes)
+unpushed=$(git rev-list --no-merges --count "$br" --not --remotes)
+
+line="vs $up: $ahead_all ($ahead) ahead"
+[ "$behind" -ne 0 ] && line+=", ${yellow}$behind behind${off}"
+[ "$unpushed_all" -ne 0 ] && line+="; ${blue}$unpushed_all ($unpushed) unpushed${off}"
+[ "$br" != "$current" ] && line="$br $line"
+echo "$line"
+echo "merge-base: $(git merge-base "$br" "$up" | cut -c1-9)"
+
+out=$(git merge-tree --write-tree --name-only --no-messages "$br" "$up"); rc=$?
+case $rc in
+  0) echo "merge: ${green}clean${off}" ;;
+  1) echo "${red}merge: CONFLICTS in:${off}"; tail -n +2 <<<"$out" | sed 's/^/  /' ;;
+  *) echo "git-bst: merge-tree failed ($rc)" >&2; exit "$rc" ;;
+esac
+
+# Uncommitted edits only matter for the checked-out branch.
+if [ "$br" = "$current" ] || [ "$br" = HEAD ]; then
+  dirty=$(git diff --name-only "HEAD...$up" | grep -Fx -f <(git diff --name-only HEAD))
+  if [ -n "$dirty" ]; then
+    echo "uncommitted edits overlap incoming changes:"
+    sed 's/^/  /' <<<"$dirty"
+  fi
+fi
